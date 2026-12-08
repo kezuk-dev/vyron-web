@@ -1,0 +1,23 @@
+victory-server : le serveur multijoueur de victory-DLSS4
+=========================================================
+
+1. Lance victory-server.exe une fois. Il crée, à côté de lui :
+   - server.properties : ses réglages (nom du serveur, mot de passe, joueurs au plus...) ;
+   - extensions\ : des extensions Lua d'exemple (bienvenue, course, roleplay, zones).
+
+2. Pour jouer par Internet, redirige le port TCP 7777 de ta box vers ce PC et
+   autorise victory-server.exe dans le pare-feu de Windows.
+   Les joueurs se connectent depuis la console du jeu (F8) : /connect <ton adresse>:7777
+
+3. Pour le gérer depuis le site Vyron :
+   - connecte-toi sur le site, ouvre « Panel », donne un nom à ton serveur et clique « Créer sa clé » ;
+   - colle les deux lignes données à la fin de server.properties :
+         vyron-url=https://...
+         vyron-key=vyr_...
+   - relance victory-server.exe. Sa console dit « panel Vyron : lié ».
+
+   C'est le serveur qui appelle le site : rien de plus à ouvrir pour le panel.
+   Garde la clé secrète. Si elle a fuité, régénère-la dans le panel : l'ancienne cesse de marcher tout de suite.
+
+Toutes les commandes, les extensions et la carte : LISEZMOI-MULTIJOUEUR.md.
+Le jeu n'est pas fourni : chaque joueur utilise sa propre copie.

@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# La base locale (SQLite) et les fichiers construits par construire.ps1 (publiés par publier-fichiers.py)
+vyron.db
+vyron.db-*
+fichiers/
+release/
+# Les secrets tirés de Vercel (vercel env pull)
+.env
+.env.*
+.vercel/
+# Le site
+web/node_modules/
+web/dist/
+# L'icône est refaite par construire.ps1
+installateur/icone.ico
+installateur/icone-apercu.png
+*.tsbuildinfo

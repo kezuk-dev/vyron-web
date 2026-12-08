@@ -1,0 +1,3 @@
+# Ce que l'API demande en ligne (Vercel les installe tout seul).
+fastapi>=0.115
+psycopg[binary]>=3.2
