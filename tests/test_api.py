@@ -1,13 +1,13 @@
 """Les essais de l'API Vyron : pytest -q, depuis la racine de vyron-web.
 
-Par défaut sur SQLite. Avec VYRON_ESSAI_POSTGRES=<adresse postgres>, les mêmes essais tournent sur Postgres,
-chacun dans un schéma à lui, effacé ensuite (les tables du site n'y sont pas touchées).
+Par défaut sur SQLite. Avec VYRON_ESSAI_POSTGRES=<adresse postgres en mode session> (chez Supabase :
+POSTGRES_URL_NON_POOLING, port 5432), les mêmes essais tournent sur Postgres, chacun dans un schéma à lui, effacé
+ensuite (les tables du site n'y sont pas touchées ; si le schéma ne prend pas, l'essai s'arrête avant d'écrire).
 """
 from __future__ import annotations
 
 import os
 import secrets
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,14 +20,8 @@ H = {"X-Vyron": "1"}
 PG = os.environ.get("VYRON_ESSAI_POSTGRES", "")
 
 
-def _with_schema(url: str, schema: str) -> str:
-    parts = urlsplit(url)
-    query = [(k, v) for k, v in parse_qsl(parts.query) if k != "options"] + [("options", f"-c search_path={schema}")]
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
-
-
 @pytest.fixture
-def cfg(tmp_path):
+def cfg(tmp_path, monkeypatch):
     files = tmp_path / "fichiers"
     files.mkdir()
     settings = Settings(database_url="", db_path=tmp_path / "vyron.db", files_dir=files, supabase_url="",
@@ -38,12 +32,29 @@ def cfg(tmp_path):
     import psycopg
 
     schema = "essai_" + secrets.token_hex(6)
-    with psycopg.connect(dbmod.clean_url(PG), autocommit=True) as admin:
+    real_connect = psycopg.connect
+
+    def connect_in_schema(*args, **kwargs):
+        # Chaque connexion de l'API passe dans le schéma de l'essai (les poolers comme celui de Supabase ignorent
+        # « options=-c search_path » dans l'adresse). Il faut une adresse en mode session (port 5432), pas
+        # transaction : le SET y tient pour toute la connexion.
+        conn = real_connect(*args, **kwargs)
+        conn.execute(f"SET search_path TO {schema}")
+        row = conn.execute("SELECT current_schema() AS s").fetchone()
+        current = row["s"] if isinstance(row, dict) else row[0]
+        if current != schema:
+            conn.close()
+            raise RuntimeError(f"le schéma d'essai n'a pas pris ({current}) : essai arrêté, rien n'est écrit")
+        return conn
+
+    with real_connect(dbmod.clean_url(PG), autocommit=True) as admin:
         admin.execute(f"CREATE SCHEMA {schema}")
-        settings.database_url = _with_schema(PG, schema)
+        monkeypatch.setattr(psycopg, "connect", connect_in_schema)
+        settings.database_url = PG + ("&" if "?" in PG else "?") + "application_name=" + schema
         try:
             yield settings
         finally:
+            monkeypatch.undo()
             admin.execute(f"DROP SCHEMA {schema} CASCADE")
 
 
