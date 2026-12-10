@@ -5,8 +5,8 @@
 //     zip de ses sources) ; sans release, le dernier commit de sa branche par défaut.
 //   - Le jeu : le dossier qui contient game_scarlett_master.exe, écrit dans victory.toml (game_dir) ; rien n'y est
 //     copié ni modifié.
-//   - Un raccourci « victory-DLSS4 » sur le Bureau vers le lanceur (GTA VI.exe s'il est dans la version, sinon
-//     Jouer.cmd).
+//   - Un raccourci « victory-DLSS4 » sur le Bureau vers le lanceur (Vyron.exe s'il est dans la version, ou l'ancien
+//     GTA VI.exe ; sinon Jouer.cmd).
 //
 //   Vyron-Installateur.exe                                     la fenêtre
 //   Vyron-Installateur.exe --auto --dossier D --jeu J          sans fenêtre (code 0 si tout s'est fait)
@@ -422,7 +422,8 @@ namespace Vyron
 
         static string Lanceur(string dossier)
         {
-            foreach (var nom in new[] { "GTA VI.exe", "Jouer.cmd" })
+            // Vyron.exe : le lanceur de victory-DLSS4 depuis le 10 décembre 2026 (il s'appelait GTA VI.exe).
+            foreach (var nom in new[] { "Vyron.exe", "GTA VI.exe", "Jouer.cmd" })
             {
                 string p = Path.Combine(dossier, nom);
                 if (File.Exists(p)) return p;
