@@ -26,9 +26,9 @@ FILES = [
     {
         "id": "installateur",
         "file": "Vyron-Installateur.exe",
-        "title": "Installateur victory-DLSS4",
-        "description": "Télécharge la dernière version de victory-DLSS4 depuis GitHub, l'installe et la relie au "
-        "dossier de ton propre jeu.",
+        "title": "Installateur victory-DLSS4 et Vyron",
+        "description": "Installe la dernière version de victory-DLSS4 depuis GitHub avec le lanceur Vyron, la relie "
+        "au dossier de ton propre jeu et met Vyron sur le Bureau.",
     },
     {
         "id": "serveur",

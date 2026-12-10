@@ -1,5 +1,6 @@
 ﻿# Construit ce que le site Vyron propose au téléchargement, dans fichiers\ :
-#   Vyron-Installateur.exe        l'installateur de victory-DLSS4 (dernière version sur GitHub + le dossier du jeu)
+#   Vyron-Installateur.exe        l'installateur de victory-DLSS4 (dernière version sur GitHub + le dossier du jeu),
+#                                 avec le lanceur Vyron.exe dedans (construit par launcher\construire.ps1 du dépôt)
 #   victory-server-windows.zip    le serveur à héberger (victory-server.exe, portable : tout PC x86-64 récent)
 # et le site React (web\dist). Ensuite, publier-fichiers.py met les deux fichiers dans le stockage du site en ligne.
 #
@@ -77,14 +78,24 @@ $w.Flush()
 [IO.File]::WriteAllBytes((Join-Path $ici 'installateur\icone-apercu.png'), $images[0])
 Write-Host "Icône : $ico"
 
-# 2. L'installateur (le csc de .NET Framework 4 et WPF sont dans Windows : rien à installer).
+# 2. Le lanceur Vyron.exe, construit dans le dépôt victory-DLSS4 par son launcher\construire.ps1 : l'installateur le
+#    porte en lui et le pose dans l'installation (les exe ne vont jamais sur GitHub).
+if (git -C $repo status --porcelain -- launcher) {
+    Write-Warning "launcher\ a des changements pas commités dans $repo : Vyron.exe les prend."
+}
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'launcher\construire.ps1')
+if ($LASTEXITCODE -ne 0) { throw "La construction du lanceur Vyron a échoué (code $LASTEXITCODE)." }
+$lanceur = Join-Path $repo 'Vyron.exe'
+if (-not (Test-Path $lanceur)) { throw "Pas de $lanceur après launcher\construire.ps1." }
+
+# 3. L'installateur (le csc de .NET Framework 4 et WPF sont dans Windows : rien à installer).
 $net = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $csc = Join-Path $net 'csc.exe'
 if (-not (Test-Path $csc)) { throw "Pas de $csc (.NET Framework 4)." }
 $wpf = Join-Path $net 'WPF'
 $exe = Join-Path $fichiers 'Vyron-Installateur.exe'
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /platform:anycpu "/win32icon:$ico" `
-    "/resource:$ico,Vyron.icone.ico" "/out:$exe" `
+    "/resource:$ico,Vyron.icone.ico" "/resource:$lanceur,Vyron.lanceur.exe" "/out:$exe" `
     "/reference:$wpf\PresentationFramework.dll" "/reference:$wpf\PresentationCore.dll" "/reference:$wpf\WindowsBase.dll" `
     "/reference:$net\System.Xaml.dll" "/reference:$net\System.Core.dll" "/reference:$net\Microsoft.CSharp.dll" `
     "/reference:$net\System.Windows.Forms.dll" "/reference:$net\System.Drawing.dll" "/reference:$net\System.Web.Extensions.dll" `
@@ -93,7 +104,7 @@ $exe = Join-Path $fichiers 'Vyron-Installateur.exe'
 if ($LASTEXITCODE -ne 0) { throw "La compilation de l'installateur a échoué (code $LASTEXITCODE)." }
 Write-Host "Construit : $exe"
 
-# 3. Le serveur, construit pour tout PC x86-64 récent (pas « target-cpu=native » comme la couche de ce PC), dans
+# 4. Le serveur, construit pour tout PC x86-64 récent (pas « target-cpu=native » comme la couche de ce PC), dans
 #    un dossier à part pour ne pas défaire la construction de la couche.
 if (-not $SansServeur) {
     $cible = Join-Path $repo 'target\vyron-portable'
@@ -118,7 +129,7 @@ if (-not $SansServeur) {
     Write-Host "Construit : $zip"
 }
 
-# 4. Le site.
+# 5. Le site.
 if (-not $SansSite) {
     Push-Location (Join-Path $ici 'web')
     try {
@@ -129,7 +140,7 @@ if (-not $SansSite) {
     Write-Host "Construit : $(Join-Path $ici 'web\dist')"
 }
 
-# 5. Le zip d'une release GitHub : ce que l'installateur prend en priorité (pas besoin de Rust chez le joueur).
+# 6. Le zip d'une release GitHub : ce que l'installateur prend en priorité (pas besoin de Rust chez le joueur).
 #    Tout vient de HEAD : les sources (git archive) et victory.exe, construit dans une copie à part (git worktree),
 #    pas dans le dossier de travail et ses changements pas commités.
 if ($Release) {

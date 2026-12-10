@@ -5,8 +5,8 @@
 //     zip de ses sources) ; sans release, le dernier commit de sa branche par défaut.
 //   - Le jeu : le dossier qui contient game_scarlett_master.exe, écrit dans victory.toml (game_dir) ; rien n'y est
 //     copié ni modifié.
-//   - Un raccourci « victory-DLSS4 » sur le Bureau vers le lanceur (Vyron.exe s'il est dans la version, ou l'ancien
-//     GTA VI.exe ; sinon Jouer.cmd).
+//   - Le lanceur Vyron.exe, porté par cet installateur (construire.ps1 l'y met : les exe ne vont pas sur GitHub),
+//     posé à la racine de l'installation, et un raccourci « Vyron » sur le Bureau vers lui (sinon vers Jouer.cmd).
 //
 //   Vyron-Installateur.exe                                     la fenêtre
 //   Vyron-Installateur.exe --auto --dossier D --jeu J          sans fenêtre (code 0 si tout s'est fait)
@@ -219,6 +219,7 @@ namespace Vyron
                 r("Copie dans le dossier d'installation", -1, c.Dossier);
                 Directory.CreateDirectory(c.Dossier);
                 Copier(racine, c.Dossier);
+                if (PoserLanceur(c.Dossier)) r("Lanceur Vyron", -1, "Vyron.exe");
                 r("Liaison au dossier du jeu", -1, c.Jeu);
                 EcrireToml(c);
                 File.WriteAllText(Path.Combine(c.Dossier, "vyron-version.txt"),
@@ -431,17 +432,51 @@ namespace Vyron
             return null;
         }
 
+        /// Le lanceur Vyron, que cet installateur porte en lui (construire.ps1 l'y met) : les exe ne vont jamais sur
+        /// GitHub, la version téléchargée n'en a donc pas. Posé à la racine de l'installation, il y retrouve le dépôt
+        /// tout seul. Faux s'il n'est pas dans cet installateur, ou s'il est ouvert (une mise à jour le garde alors).
+        static bool PoserLanceur(string dossier)
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Vyron.lanceur.exe"))
+            {
+                if (s == null) return false;
+                try
+                {
+                    using (var f = File.Create(Path.Combine(dossier, "Vyron.exe"))) s.CopyTo(f);
+                    return true;
+                }
+                catch (IOException) { return false; }
+                catch (UnauthorizedAccessException) { return false; }
+            }
+        }
+
         static void Raccourci(string cible, string dossier, string bureau)
         {
             Directory.CreateDirectory(bureau);
-            string lnk = Path.Combine(bureau, "victory-DLSS4.lnk");
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            dynamic l = shell.CreateShortcut(lnk);
+            // Le raccourci des versions d'avant (« victory-DLSS4 ») part, s'il mène à cette installation.
+            string ancien = Path.Combine(bureau, "victory-DLSS4.lnk");
+            try
+            {
+                if (File.Exists(ancien))
+                {
+                    string vers = (string)shell.CreateShortcut(ancien).TargetPath;
+                    if (!string.IsNullOrEmpty(vers) && Path.GetFullPath(vers).StartsWith(Normal(dossier), StringComparison.OrdinalIgnoreCase))
+                        File.Delete(ancien);
+                }
+            }
+            catch (Exception) { }
+            dynamic l = shell.CreateShortcut(Path.Combine(bureau, "Vyron.lnk"));
             l.TargetPath = cible;
             l.WorkingDirectory = dossier;
-            l.Description = "victory-DLSS4 (installé par Vyron)";
+            l.Description = "Vyron, le lanceur de victory-DLSS4";
             if (cible.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) l.IconLocation = cible + ",0";
             l.Save();
+        }
+
+        static string Normal(string p)
+        {
+            return Path.GetFullPath(p).TrimEnd('\\') + "\\";
         }
     }
 

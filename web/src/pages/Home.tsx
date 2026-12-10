@@ -44,7 +44,8 @@ export function Home() {
           <li>
             <h3>Installe le jeu et le serveur</h3>
             <p>
-              L'installateur prend la dernière version de victory-DLSS4 sur GitHub et la relie au dossier de ton jeu.
+              L'installateur prend la dernière version de victory-DLSS4 sur GitHub, la relie au dossier de ton jeu et
+              pose le lanceur Vyron sur le Bureau.
               Le serveur se décompresse sur le PC qui l'héberge.
             </p>
           </li>

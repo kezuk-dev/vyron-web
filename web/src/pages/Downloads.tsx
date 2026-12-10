@@ -52,6 +52,7 @@ export function Downloads() {
               n'y est modifié.
             </li>
             <li>L'installateur télécharge la dernière version depuis GitHub. Il refait la même chose à chaque mise à jour.</li>
+            <li>Lance Vyron depuis son raccourci sur le Bureau, choisis une version, puis Jouer.</li>
           </ol>
           <p className="muted">Il faut Windows 10 ou 11, 32 Go de mémoire et une carte NVIDIA GeForce RTX.</p>
         </section>
